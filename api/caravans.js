@@ -13,7 +13,7 @@ router
     async (req, res) => {
       const { name, camels, water, hasGuide } = req.body;
 
-      if (!name) {
+      if (typeof name !== "string" || !name.trim()) {
         return res.status(400).send("You must enter a caravan name.");
       }
 
@@ -56,7 +56,13 @@ router
           );
       }
 
-      const caravan = await createCaravan(name, camels, water, gold, hasGuide);
+      const caravan = await createCaravan(
+        name.trim(),
+        camels,
+        water,
+        gold,
+        hasGuide,
+      );
       res.status(201).send(caravan);
     },
   );
