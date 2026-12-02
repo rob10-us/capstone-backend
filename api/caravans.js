@@ -4,6 +4,7 @@ export default router;
 
 import { createCaravan } from "#db/queries/caravans";
 import requireBody from "#middleware/requireBody";
+import { CAMEL_CAPACITY, calculateRemainingGold } from "#utils/caravanSetup";
 
 /**Validates the caravan setup, calculates remaining gold, and saves the caravan values for supplies and guide */
 router
@@ -33,7 +34,7 @@ router
         return res.status(400).send("Guide selection must be true or false");
       }
 
-      const cargoCapacity = camels * 10;
+      const cargoCapacity = camels * CAMEL_CAPACITY;
 
       if (water > cargoCapacity) {
         return res
@@ -41,12 +42,7 @@ router
           .send("You have too much water and are over cargo capacity");
       }
 
-      const startingGold = 50;
-      const camelCost = camels * 10;
-      const waterCost = water;
-      const guideCost = hasGuide ? 8 : 0;
-
-      const gold = startingGold - camelCost - waterCost - guideCost;
+      const gold = calculateRemainingGold(camels, water, hasGuide);
 
       if (gold < 0) {
         return res
