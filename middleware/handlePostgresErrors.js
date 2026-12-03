@@ -9,9 +9,17 @@ export default function handlePostgresErrors(err, req, res, next) {
   switch (err.code) {
     case ERRORS.INVALID_TYPE:
       return res.status(400).send(err.message);
+
     case ERRORS.FOREIGN_KEY_VIOLATION:
-    case ERRORS.UNIQUE_VIOLATION:
       return res.status(400).send(err.detail);
+
+    case ERRORS.UNIQUE_VIOLATION:
+      if (err.constraint === "users_username_key") {
+        return res.status(409).send("That username is already taken");
+      }
+
+      return res.status(409).send("A record with those values already exists");
+
     default:
       next(err);
   }
