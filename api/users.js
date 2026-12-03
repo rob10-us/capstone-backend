@@ -10,6 +10,15 @@ router
   .route("/register")
   .post(requireBody(["username", "password"]), async (req, res) => {
     const { username, password } = req.body;
+
+    if (typeof username !== "string" || !username.trim()) {
+      return res.status(400).send("You must enter a username.");
+    }
+
+    if (typeof password !== "string" || !password.trim()) {
+      return res.status(400).send("You must enter a password.");
+    }
+
     const user = await createUser(username, password);
 
     const token = await createToken({ id: user.id });
@@ -20,6 +29,15 @@ router
   .route("/login")
   .post(requireBody(["username", "password"]), async (req, res) => {
     const { username, password } = req.body;
+
+    if (typeof username !== "string" || !username.trim()) {
+      return res.status(400).send("You must enter a username.");
+    }
+
+    if (typeof password !== "string" || !password.trim()) {
+      return res.status(400).send("You must enter a password.");
+    }
+
     const user = await getUserByUsernameAndPassword(username, password);
     if (!user) return res.status(401).send("Invalid username or password.");
 
