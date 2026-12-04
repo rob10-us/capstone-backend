@@ -15,5 +15,11 @@ CREATE TABLE caravans (
   water integer NOT NULL CHECK (water >= 0),
   salt integer NOT NULL DEFAULT 0 CHECK (salt >= 0),
   gold integer NOT NULL CHECK (gold >= 0),
-  has_guide boolean NOT NULL
+  has_guide boolean NOT NULL,
+  current_scene text NOT NULL DEFAULT 'sijilmasa',
+  days_elapsed integer NOT NULL DEFAULT 0 CHECK (days_elapsed >= 0),
+  days_without_water integer NOT NULL DEFAULT 0
+    CHECK (days_without_water >= 0),
+  status text NOT NULL DEFAULT 'active'
+    CHECK (status IN ('active', 'completed', 'perished'))
 );
