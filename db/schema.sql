@@ -9,6 +9,7 @@ CREATE TABLE users (
 
 CREATE TABLE caravans (
   id serial PRIMARY KEY,
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name text NOT NULL,
   camels integer NOT NULL CHECK (camels IN (2, 3)),
   water integer NOT NULL CHECK (water >= 0),

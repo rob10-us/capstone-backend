@@ -9,6 +9,7 @@ console.log("🌱 Database seeded.");
 
 /** create sample user and caravan -- not sure about actually using accounts yet might change--  */
 async function seed() {
-  await createUser("foo", "bar");
-  await createCaravan("Camel Champions", 2, 8, 14, true);
+  const user = await createUser("foo", "bar");
+
+  await createCaravan("Camel Champions", 2, 8, 34, true, user.id);
 }

@@ -3,6 +3,7 @@ const router = express.Router();
 export default router;
 
 import { createCaravan } from "#db/queries/caravans";
+import requireUser from "#middleware/requireUser";
 import requireBody from "#middleware/requireBody";
 import {
   validateCaravanSetup,
@@ -13,6 +14,7 @@ import {
 router
   .route("/")
   .post(
+    requireUser,
     requireBody(["name", "camels", "water", "hasGuide"]),
     async (req, res) => {
       const { name, camels, water, hasGuide } = req.body;
@@ -31,6 +33,7 @@ router
         water,
         gold,
         hasGuide,
+        req.user.id,
       );
       res.status(201).send(caravan);
     },
