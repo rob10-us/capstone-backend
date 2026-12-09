@@ -24,3 +24,54 @@ export async function createCaravan(
 
   return caravan;
 }
+
+/** Gets caravan by ID and checks that it belongs to that user */
+export async function getCaravanByIdAndUserId(caravanId, userId) {
+  const sql = `
+    SELECT *
+    FROM caravans
+    WHERE id = $1 AND user_id = $2
+    `;
+
+  const {
+    rows: [caravan],
+  } = await db.query(sql, [caravanId, userId]);
+
+  return caravan;
+}
+
+/** saves caravan journey progress for caravan belonging to the user */
+export async function updateCaravanJourney(
+  caravanId,
+  userId,
+  journey,
+  expectedScene,
+  expectedDaysElapsed,
+) {
+  const sql = `
+  UPDATE caravans
+  SET water = $1,
+    days_elapsed = $2,
+    days_without_water = $3,
+    status = $4,
+    current_scene = $5
+  WHERE id = $6 AND user_id = $7 AND current_scene = $8 AND days_elapsed = $9 AND status = 'active'
+  RETURNING *
+  `;
+
+  const {
+    rows: [caravan],
+  } = await db.query(sql, [
+    journey.water,
+    journey.days_elapsed,
+    journey.days_without_water,
+    journey.status,
+    journey.current_scene,
+    caravanId,
+    userId,
+    expectedScene,
+    expectedDaysElapsed,
+  ]);
+
+  return caravan;
+}
