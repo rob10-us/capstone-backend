@@ -15,6 +15,17 @@ import {
 } from "#utils/caravanSetup";
 import { travelCaravan, DAYS_TO_TAGHAZA } from "#utils/journey";
 
+/** Validates the caravan IDs used in this router */
+router.param("id", (req, res, next, id) => {
+  const caravanId = Number(id);
+
+  if (!Number.isInteger(caravanId) || caravanId <= 0) {
+    return res.status(400).send("A valid caravan ID is required.");
+  }
+
+  next();
+});
+
 /**Validates the caravan setup, calculates remaining gold, and saves the caravan values for supplies and guide */
 router
   .route("/")
@@ -48,10 +59,6 @@ router
 router.route("/:id").get(requireUser, async (req, res) => {
   const caravanId = Number(req.params.id);
 
-  if (!Number.isInteger(caravanId) || caravanId <= 0) {
-    return res.status(400).send("A valid caravan ID is required.");
-  }
-
   const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
 
   if (!caravan) {
@@ -64,10 +71,6 @@ router.route("/:id").get(requireUser, async (req, res) => {
 /** Caravan travels from Sijilmasa to Taghaza and saves the journey outcome */
 router.route("/:id/travel").post(requireUser, async (req, res) => {
   const caravanId = Number(req.params.id);
-
-  if (!Number.isInteger(caravanId) || caravanId <= 0) {
-    return res.status(400).send("A valid caravan ID is required.");
-  }
 
   const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
 
