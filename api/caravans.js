@@ -44,6 +44,23 @@ router
     },
   );
 
+/** Loads a saved caravan belonging to the logged-in user. */
+router.route("/:id").get(requireUser, async (req, res) => {
+  const caravanId = Number(req.params.id);
+
+  if (!Number.isInteger(caravanId) || caravanId <= 0) {
+    return res.status(400).send("A valid caravan ID is required.");
+  }
+
+  const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
+
+  if (!caravan) {
+    return res.status(404).send("Caravan not found.");
+  }
+
+  res.send(caravan);
+});
+
 /** Caravan travels from Sijilmasa to Taghaza and saves the journey outcome */
 router.route("/:id/travel").post(requireUser, async (req, res) => {
   const caravanId = Number(req.params.id);
