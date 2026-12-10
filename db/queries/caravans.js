@@ -75,3 +75,41 @@ export async function updateCaravanJourney(
 
   return caravan;
 }
+
+/** saves salt purchase if the owner's supplies have not changed. */
+export async function updateCaravanSupplies(
+  caravanId,
+  userId,
+  supplies,
+  previousSupplies,
+) {
+  const sql = `
+  UPDATE caravans
+  SET water = $1,
+      salt = $2,
+      gold = $3
+  WHERE id = $4
+    AND user_id = $5
+    AND current_scene = 'taghaza'
+    AND status = 'active'
+    AND water = $6
+    AND salt = $7
+    AND gold = $8
+  RETURNING *
+  `;
+
+  const {
+    rows: [caravan],
+  } = await db.query(sql, [
+    supplies.water,
+    supplies.salt,
+    supplies.gold,
+    caravanId,
+    userId,
+    previousSupplies.water,
+    previousSupplies.salt,
+    previousSupplies.gold,
+  ]);
+
+  return caravan;
+}

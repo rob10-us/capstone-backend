@@ -6,14 +6,18 @@ import {
   createCaravan,
   getCaravanByIdAndUserId,
   updateCaravanJourney,
+  updateCaravanSupplies,
 } from "#db/queries/caravans";
+
 import requireUser from "#middleware/requireUser";
 import requireBody from "#middleware/requireBody";
+
 import {
   validateCaravanSetup,
   calculateRemainingGold,
 } from "#utils/caravanSetup";
 import { travelCaravan, DAYS_TO_TAGHAZA } from "#utils/journey";
+import { validateSaltPurchase, purchaseSalt } from "#utils/saltTrading";
 
 /** Validates the caravan IDs used in this router */
 router.param("id", (req, res, next, id) => {
@@ -111,3 +115,52 @@ router.route("/:id/travel").post(requireUser, async (req, res) => {
 
   res.send(savedCaravan);
 });
+
+/** validates and saves caravan's salt purchase and supplies at Taghaza */
+router
+  .route("/:id/salt")
+  .post(
+    requireUser,
+    requireBody(["saltToBuy", "waterToUnload"]),
+    async (req, res) => {
+      const caravanId = Number(req.params.id);
+      const { saltToBuy, waterToUnload } = req.body;
+
+      const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
+
+      if (!caravan) {
+        return res.status(404).send("caravan not found");
+      }
+
+      if (caravan.status !== "active" || caravan.current_scene !== "taghaza") {
+        return res
+          .status(409)
+          .send("Only active caravans currently at Taghaza can purchase salt");
+      }
+
+      const error = validateSaltPurchase(caravan, saltToBuy, waterToUnload);
+
+      if (error) {
+        return res.status(400).send(error);
+      }
+
+      const supplies = purchaseSalt(caravan, saltToBuy, waterToUnload);
+
+      const savedCaravan = await updateCaravanSupplies(
+        caravanId,
+        req.user.id,
+        supplies,
+        caravan,
+      );
+
+      if (!savedCaravan) {
+        return res
+          .status(409)
+          .send(
+            "Your caravan's progress changed before the purchase could be saved. No salt was purchased by this request.",
+          );
+      }
+
+      res.send(savedCaravan);
+    },
+  );
