@@ -16,7 +16,11 @@ import {
   validateCaravanSetup,
   calculateRemainingGold,
 } from "#utils/caravanSetup";
-import { travelCaravan, DAYS_TO_TAGHAZA } from "#utils/journey";
+import {
+  travelCaravan,
+  DAYS_TO_TAGHAZA,
+  DAYS_TO_SANDSTORM,
+} from "#utils/journey";
 import { validateSaltPurchase, purchaseSalt } from "#utils/saltTrading";
 
 /** Validates the caravan IDs used in this router */
@@ -72,7 +76,7 @@ router.route("/:id").get(requireUser, async (req, res) => {
   res.send(caravan);
 });
 
-/** Caravan travels from Sijilmasa to Taghaza and saves the journey outcome */
+/** Caravan travels along the next available scene of the journey and saves the journey outcome */
 router.route("/:id/travel").post(requireUser, async (req, res) => {
   const caravanId = Number(req.params.id);
 
@@ -91,11 +95,22 @@ router.route("/:id/travel").post(requireUser, async (req, res) => {
   if (caravan.status === "completed") {
     return res.status(409).send("Your caravan already finished the journey");
   }
-  if (caravan.current_scene !== "sijilmasa") {
-    return res.status(409).send("Your caravan already left Sijilmasa.");
-  }
 
-  const updatedCaravan = travelCaravan(caravan, DAYS_TO_TAGHAZA, "taghaza");
+  let travelDays;
+  let nextScene;
+
+  if (caravan.current_scene === "sijilmasa") {
+    travelDays = DAYS_TO_TAGHAZA;
+    nextScene = "taghaza";
+  } else if (caravan.current_scene === "leaving_taghaza") {
+    travelDays = DAYS_TO_SANDSTORM;
+    nextScene = "sandstorm";
+  } else {
+    return res
+      .status(409)
+      .send("Finish the current encounter before going forward");
+  }
+  const updatedCaravan = travelCaravan(caravan, travelDays, nextScene);
 
   const savedCaravan = await updateCaravanJourney(
     caravanId,
@@ -150,15 +165,12 @@ router
         caravanId,
         req.user.id,
         supplies,
-        caravan,
       );
 
       if (!savedCaravan) {
         return res
           .status(409)
-          .send(
-            "Your caravan's progress changed before the purchase could be saved. No salt was purchased by this request.",
-          );
+          .send("Your caravan is no longer available for this purchase");
       }
 
       res.send(savedCaravan);

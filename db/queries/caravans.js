@@ -76,25 +76,18 @@ export async function updateCaravanJourney(
   return caravan;
 }
 
-/** saves salt purchase if the owner's supplies have not changed. */
-export async function updateCaravanSupplies(
-  caravanId,
-  userId,
-  supplies,
-  previousSupplies,
-) {
+/** saves updated supplies for user's active caravan at Taghaza after salt purchase */
+export async function updateCaravanSupplies(caravanId, userId, supplies) {
   const sql = `
   UPDATE caravans
   SET water = $1,
       salt = $2,
-      gold = $3
+      gold = $3,
+      current_scene = 'leaving_taghaza'
   WHERE id = $4
     AND user_id = $5
     AND current_scene = 'taghaza'
     AND status = 'active'
-    AND water = $6
-    AND salt = $7
-    AND gold = $8
   RETURNING *
   `;
 
@@ -106,9 +99,6 @@ export async function updateCaravanSupplies(
     supplies.gold,
     caravanId,
     userId,
-    previousSupplies.water,
-    previousSupplies.salt,
-    previousSupplies.gold,
   ]);
 
   return caravan;
