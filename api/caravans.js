@@ -22,6 +22,12 @@ import {
   DAYS_TO_SANDSTORM,
 } from "#utils/journey";
 import { validateSaltPurchase, purchaseSalt } from "#utils/saltTrading";
+import {
+  validateStormChoice,
+  waitOutStorm,
+  followGuide,
+  pushThroughStorm,
+} from "#utils/sandstorm";
 
 /** Validates the caravan IDs used in this router */
 router.param("id", (req, res, next, id) => {
@@ -176,3 +182,59 @@ router
       res.send(savedCaravan);
     },
   );
+
+/** Applies and saves the caravan's sandstorm choice. */
+router
+  .route("/:id/storm")
+  .post(requireUser, requireBody(["choice"]), async (req, res) => {
+    const caravanId = Number(req.params.id);
+    const { choice } = req.body;
+
+    const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
+
+    if (!caravan) {
+      return res.status(404).send("Caravan not found.");
+    }
+
+    if (caravan.status !== "active" || caravan.current_scene !== "sandstorm") {
+      return res
+        .status(409)
+        .send(
+          "Only active caravans currently caught in the sandstorm can choose an option",
+        );
+    }
+
+    const error = validateStormChoice(caravan, choice);
+
+    if (error) {
+      return res.status(400).send(error);
+    }
+
+    let updatedCaravan;
+
+    if (choice === "wait") {
+      updatedCaravan = waitOutStorm(caravan);
+    } else if (choice === "guide") {
+      updatedCaravan = followGuide(caravan);
+    } else {
+      updatedCaravan = pushThroughStorm(caravan);
+    }
+
+    const savedCaravan = await updateCaravanJourney(
+      caravanId,
+      req.user.id,
+      updatedCaravan,
+      caravan.current_scene,
+      caravan.days_elapsed,
+    );
+
+    if (!savedCaravan) {
+      return res
+        .status(409)
+        .send(
+          "Your caravan's progress changed, this storm choice was not saved.",
+        );
+    }
+
+    res.send(savedCaravan);
+  });
