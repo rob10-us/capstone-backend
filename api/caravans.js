@@ -22,6 +22,8 @@ import {
   DAYS_TO_TAGHAZA,
   DAYS_TO_SANDSTORM,
   DAYS_TO_OASIS,
+  DAYS_TO_WALATA,
+  completeJourney,
 } from "#utils/journey";
 
 import { validateSaltPurchase, purchaseSalt } from "#utils/saltTrading";
@@ -125,12 +127,22 @@ router.route("/:id/travel").post(requireUser, async (req, res) => {
   } else if (caravan.current_scene === "after_sandstorm") {
     travelDays = DAYS_TO_OASIS;
     nextScene = "oasis";
+  } else if (caravan.current_scene === "leaving_oasis") {
+    travelDays = DAYS_TO_WALATA;
+    nextScene = "walata";
   } else {
     return res
       .status(409)
       .send("Finish the current encounter before going forward");
   }
-  const updatedCaravan = travelCaravan(caravan, travelDays, nextScene);
+  let updatedCaravan = travelCaravan(caravan, travelDays, nextScene);
+
+  if (
+    updatedCaravan.status === "active" &&
+    updatedCaravan.current_scene === "walata"
+  ) {
+    updatedCaravan = completeJourney(updatedCaravan);
+  }
 
   const savedCaravan = await updateCaravanJourney(
     caravanId,

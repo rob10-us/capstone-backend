@@ -56,11 +56,13 @@ export async function updateCaravanJourney(
     status = $4,
     current_scene = $5,
     camels = $6,
-    salt = $7
-  WHERE id = $8 
-    AND user_id = $9 
-    AND current_scene = $10 
-    AND days_elapsed = $11
+    salt = $7,
+    score = $8,
+    salt_delivered = $9
+  WHERE id = $10 
+    AND user_id = $11 
+    AND current_scene = $12 
+    AND days_elapsed = $13
     AND status = 'active'
   RETURNING *
   `;
@@ -75,6 +77,8 @@ export async function updateCaravanJourney(
     journey.current_scene,
     journey.camels,
     journey.salt,
+    journey.score,
+    journey.salt_delivered,
     caravanId,
     userId,
     expectedScene,
