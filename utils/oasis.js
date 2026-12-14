@@ -37,11 +37,18 @@ export function refillWater(caravan) {
 
 /** refills water at the pool, risking illness and water and time loss */
 export function refillAtPool(caravan, roll = Math.random()) {
-  const refilledCaravan = refillWater(caravan);
   const isContaminated = roll < CONTAMINATION_CHANCE;
-  const delayDays = isContaminated ? ILLNESS_DAYS : 0;
 
-  return travelCaravan(refilledCaravan, delayDays, "leaving_oasis");
+  if (isContaminated) {
+    return travelCaravan(caravan, ILLNESS_DAYS, "leaving_oasis");
+  }
+
+  const refilledCaravan = refillWater(caravan);
+
+  return {
+    ...refilledCaravan,
+    current_scene: "leaving_oasis",
+  };
 }
 
 /** Leaves without changing supplies or days elapsed */

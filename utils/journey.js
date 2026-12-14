@@ -1,6 +1,7 @@
 export const DAYS_TO_TAGHAZA = 5;
 export const DAYS_TO_SANDSTORM = 3;
 export const DAYS_WITHOUT_WATER_LIMIT = 3;
+export const DAYS_TO_OASIS = 3;
 
 /**Travel advances 1 day at a time, stops if the caravan perishes. */
 export function travelCaravan(caravan, travelDays, nextScene) {

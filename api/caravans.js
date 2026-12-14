@@ -16,18 +16,29 @@ import {
   validateCaravanSetup,
   calculateRemainingGold,
 } from "#utils/caravanSetup";
+
 import {
   travelCaravan,
   DAYS_TO_TAGHAZA,
   DAYS_TO_SANDSTORM,
+  DAYS_TO_OASIS,
 } from "#utils/journey";
+
 import { validateSaltPurchase, purchaseSalt } from "#utils/saltTrading";
+
 import {
   validateStormChoice,
   waitOutStorm,
   followGuide,
   pushThroughStorm,
 } from "#utils/sandstorm";
+
+import {
+  validateOasisChoice,
+  refillAtPool,
+  continueWithoutRefilling,
+  filterWaterWithGuide,
+} from "#utils/oasis";
 
 /** Validates the caravan IDs used in this router */
 router.param("id", (req, res, next, id) => {
@@ -111,6 +122,9 @@ router.route("/:id/travel").post(requireUser, async (req, res) => {
   } else if (caravan.current_scene === "leaving_taghaza") {
     travelDays = DAYS_TO_SANDSTORM;
     nextScene = "sandstorm";
+  } else if (caravan.current_scene === "after_sandstorm") {
+    travelDays = DAYS_TO_OASIS;
+    nextScene = "oasis";
   } else {
     return res
       .status(409)
@@ -233,6 +247,60 @@ router
         .status(409)
         .send(
           "Your caravan's progress changed, this storm choice was not saved.",
+        );
+    }
+
+    res.send(savedCaravan);
+  });
+
+/** applies and saves the caravan's choice at the oasis */
+router
+  .route("/:id/oasis")
+  .post(requireUser, requireBody(["choice"]), async (req, res) => {
+    const caravanId = Number(req.params.id);
+    const { choice } = req.body;
+
+    const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
+
+    if (!caravan) {
+      return res.status(404).send("Caravan not found.");
+    }
+
+    if (caravan.status !== "active" || caravan.current_scene !== "oasis") {
+      return res
+        .status(409)
+        .send("Only active caravans at the oasis can choose an option");
+    }
+
+    const error = validateOasisChoice(caravan, choice);
+
+    if (error) {
+      return res.status(400).send(error);
+    }
+
+    let updatedCaravan;
+
+    if (choice === "pool") {
+      updatedCaravan = refillAtPool(caravan);
+    } else if (choice === "continue") {
+      updatedCaravan = continueWithoutRefilling(caravan);
+    } else {
+      updatedCaravan = filterWaterWithGuide(caravan);
+    }
+
+    const savedCaravan = await updateCaravanJourney(
+      caravanId,
+      req.user.id,
+      updatedCaravan,
+      caravan.current_scene,
+      caravan.days_elapsed,
+    );
+
+    if (!savedCaravan) {
+      return res
+        .status(409)
+        .send(
+          "Your caravan's progress changed. This choice at the oasis was not saved.",
         );
     }
 
