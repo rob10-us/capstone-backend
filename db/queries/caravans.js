@@ -25,6 +25,20 @@ export async function createCaravan(
   return caravan;
 }
 
+/** gets all saved caravans belonging to a user */
+export async function getCaravansByUserId(userId) {
+  const sql = `
+    SELECT id, name, current_scene, days_elapsed, status
+    FROM caravans
+    WHERE user_id = $1
+    ORDER BY id DESC
+    `;
+
+  const { rows: caravans } = await db.query(sql, [userId]);
+
+  return caravans;
+}
+
 /** Gets caravan by ID and checks that it belongs to that user */
 export async function getCaravanByIdAndUserId(caravanId, userId) {
   const sql = `
@@ -92,12 +106,11 @@ export async function updateCaravanJourney(
 export async function updateCaravanSupplies(caravanId, userId, supplies) {
   const sql = `
   UPDATE caravans
-  SET water = $1,
-      salt = $2,
-      gold = $3,
+  SET salt = $1,
+      gold = $2,
       current_scene = 'leaving_taghaza'
-  WHERE id = $4
-    AND user_id = $5
+  WHERE id = $3
+    AND user_id = $4
     AND current_scene = 'taghaza'
     AND status = 'active'
   RETURNING *
@@ -105,13 +118,7 @@ export async function updateCaravanSupplies(caravanId, userId, supplies) {
 
   const {
     rows: [caravan],
-  } = await db.query(sql, [
-    supplies.water,
-    supplies.salt,
-    supplies.gold,
-    caravanId,
-    userId,
-  ]);
+  } = await db.query(sql, [supplies.salt, supplies.gold, caravanId, userId]);
 
   return caravan;
 }

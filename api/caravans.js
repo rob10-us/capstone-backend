@@ -5,6 +5,7 @@ export default router;
 import {
   createCaravan,
   getCaravanByIdAndUserId,
+  getCaravansByUserId,
   updateCaravanJourney,
   updateCaravanSupplies,
 } from "#db/queries/caravans";
@@ -81,6 +82,13 @@ router
       res.status(201).send(caravan);
     },
   );
+
+/** Lists all the logged in user's saved caravans */
+router.get("/", requireUser, async (req, res) => {
+  const caravans = await getCaravansByUserId(req.user.id);
+
+  res.send(caravans);
+});
 
 /** Loads a saved caravan belonging to the logged-in user. */
 router.route("/:id").get(requireUser, async (req, res) => {
