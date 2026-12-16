@@ -166,48 +166,44 @@ router.route("/:id/travel").post(requireUser, async (req, res) => {
 /** validates and saves caravan's salt purchase and supplies at Taghaza */
 router
   .route("/:id/salt")
-  .post(
-    requireUser,
-    requireBody(["saltToBuy", "waterToUnload"]),
-    async (req, res) => {
-      const caravanId = Number(req.params.id);
-      const { saltToBuy, waterToUnload } = req.body;
+  .post(requireUser, requireBody(["saltToBuy"]), async (req, res) => {
+    const caravanId = Number(req.params.id);
+    const { saltToBuy } = req.body;
 
-      const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
+    const caravan = await getCaravanByIdAndUserId(caravanId, req.user.id);
 
-      if (!caravan) {
-        return res.status(404).send("caravan not found");
-      }
+    if (!caravan) {
+      return res.status(404).send("caravan not found");
+    }
 
-      if (caravan.status !== "active" || caravan.current_scene !== "taghaza") {
-        return res
-          .status(409)
-          .send("Only active caravans currently at Taghaza can purchase salt");
-      }
+    if (caravan.status !== "active" || caravan.current_scene !== "taghaza") {
+      return res
+        .status(409)
+        .send("Only active caravans currently at Taghaza can purchase salt");
+    }
 
-      const error = validateSaltPurchase(caravan, saltToBuy, waterToUnload);
+    const error = validateSaltPurchase(caravan, saltToBuy);
 
-      if (error) {
-        return res.status(400).send(error);
-      }
+    if (error) {
+      return res.status(400).send(error);
+    }
 
-      const supplies = purchaseSalt(caravan, saltToBuy, waterToUnload);
+    const supplies = purchaseSalt(caravan, saltToBuy);
 
-      const savedCaravan = await updateCaravanSupplies(
-        caravanId,
-        req.user.id,
-        supplies,
-      );
+    const savedCaravan = await updateCaravanSupplies(
+      caravanId,
+      req.user.id,
+      supplies,
+    );
 
-      if (!savedCaravan) {
-        return res
-          .status(409)
-          .send("Your caravan is no longer available for this purchase");
-      }
+    if (!savedCaravan) {
+      return res
+        .status(409)
+        .send("Your caravan is no longer available for this purchase");
+    }
 
-      res.send(savedCaravan);
-    },
-  );
+    res.send(savedCaravan);
+  });
 
 /** Applies and saves the caravan's sandstorm choice. */
 router
